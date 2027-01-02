@@ -205,20 +205,37 @@ describe('国内 Top 5 流行模型专属单字拼音适配与严格隔离', () 
 })
 
 describe('化学专名只改实测有错的云端声音', () => {
-  it('胺读 àn，保留氨、铵和没有收录的单字', () => {
+  it('胺读 àn，保留氨气、铵盐和没有收录的单字', () => {
     const text = '氨气、铵盐、胺、苯胺、乙胺、丙胺、乙醇胺、胺类'
     expect(asDeepSeekReads(text)).toBe('氨气、铵盐、胺、苯àn、乙胺、丙àn、乙醇胺、àn类')
     expect(asDoubao3Reads(text)).toBe('氨气、铵盐、胺、苯胺、乙胺、丙àn、乙醇胺、àn类')
     expect(asDoubao2Reads(text)).toBe('氨气、铵盐、胺、苯胺、乙胺、丙àn、乙醇胺、胺类')
     expect(asQwen4Reads(text)).toBe('氨气、铵盐、胺、苯àn、乙àn、丙àn、乙醇àn、àn类')
-    expect(asQwen3Reads(text)).toBe('氨气、铵盐、胺、苯àn、乙胺、丙胺、乙醇胺、胺类')
-    expect(asCosyVoice3Reads(text)).toBe('氨气、铵盐、胺、苯àn、乙胺、丙胺、乙醇胺、àn类')
+    expect(asQwen3Reads(text)).toBe('氨气、铵盐、胺、苯àn、乙胺、丙àn、乙醇胺、àn类')
+    expect(asCosyVoice3Reads(text)).toBe('氨气、铵盐、胺、苯àn、乙àn、丙àn、乙醇àn、àn类')
     expect(asRead(text)).toBe(text)
+  })
+
+  it('按模型区分铵盐和羟胺，连续拼音之间保留边界', () => {
+    const text = '铵根、硫酸铵、碳酸铵、磷酸铵、高氯酸铵、羟乙基、羟胺'
+    expect(asDeepSeekReads(text)).toBe('ǎn根、硫酸铵、碳酸铵、磷酸铵、高氯酸铵、羟乙基、qiǎng胺')
+    expect(asDoubao2Reads(text)).toBe('铵根、硫酸铵、碳酸铵、磷酸铵、高氯酸铵、羟乙基、qiǎng àn')
+    expect(asQwen4Reads(text)).toBe('铵根、硫酸ǎn、碳酸ǎn、磷酸铵、高氯酸ǎn、qiǎng乙基、qiǎng胺')
+    expect(asDoubao2Reads('A羟胺B')).toBe('A qiǎng àn B')
+    expect(asRead(text)).toBe(text)
+  })
+
+  it('模型之间不共享未经验证的腈和油脂读音', () => {
+    const text = '乙腈、丙烯腈、腈纶、油脂'
+    expect(asDeepSeekReads(text)).toBe('乙jīng、丙烯jīng、腈纶、油zhī')
+    expect(asDoubao3Reads(text)).toBe('乙jīng、丙烯腈、腈纶、油脂')
+    expect(asQwen3Reads(text)).toBe('乙腈、丙烯腈、腈纶、油zhī')
+    expect(asCosyVoice3Reads(text)).toBe(text)
   })
 
   it('区分脂和酯、氰和腈，保留已有的硫氰酸钾规则', () => {
     const text = '油脂、乙酸乙酯、氰基、乙腈、硫氰酸铵、硫氰酸钾'
-    expect(asDeepSeekReads(text)).toBe('油zhī、乙酸乙酯、氰基、乙腈、硫氰酸铵、硫qíng酸钾')
+    expect(asDeepSeekReads(text)).toBe('油zhī、乙酸乙酯、氰基、乙jīng、硫氰酸铵、硫qíng酸钾')
     expect(asQwen4Reads(text)).toBe('油zhī、乙酸乙酯、qíng基、乙腈、硫qíng酸铵、硫qíng酸钾')
     expect(asDoubao2Reads(text)).toBe(text)
   })
