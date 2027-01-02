@@ -60,11 +60,13 @@ export const BOARD_STYLES = CHALK_STYLES + SCENE_STYLES + TERM_STYLES + LAB_STYL
 .dt2-wb-crossed { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9px; background: var(--dt2-coral-tint); color: var(--dt2-coral-ink); font-family: var(--dsw-font-family, system-ui); font-size: 12px; font-weight: 600; line-height: 1.5; animation: dt2-arrive 320ms var(--dt2-spring) both; }
 .dt2-wb-group-answer[data-fix] .dt2-wb-tag { color: var(--dt2-coral-ink); }
 
-.dt2-wb-note { position: relative; line-height: 1.85; }
+.dt2-wb-note { position: relative; isolation: isolate; line-height: 1.85; }
 .dt2-wb-line { position: relative; display: flex; gap: 12px; }
 .dt2-wb-line-body { min-width: 0; overflow-wrap: anywhere; }
 .dt2-wb-line-heading { margin-bottom: 4px; font-size: 1.1em; font-weight: 600; }
-.dt2-wb-line-code { margin: 8px 0; padding: 14px 18px; border-radius: 14px; background: var(--dt2-raised); box-shadow: var(--dt2-lift-1); font-size: 0.92em; line-height: 1.75; white-space: pre-wrap; }
+.dt2-wb-line-code { margin: 8px 0; padding: 14px 18px; border-radius: 14px; font-size: 0.92em; line-height: 1.75; white-space: pre-wrap; }
+/* 代码块底色在圈画层下面，文字在上面。 */
+.dt2-wb-line-code::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--dt2-raised); box-shadow: var(--dt2-lift-1); }
 .dt2-wb-line-math { justify-content: center; margin: 0.5em 0; font-size: 1.2em; }
 .dt2-wb-marker { flex: none; min-width: 16px; color: var(--dt2-accent-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .dt2-wb-code { font-family: ${MONO}; font-size: 0.9em; }

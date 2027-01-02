@@ -10,7 +10,7 @@ function unwrapped(source: string): { readonly text: string; readonly typed: boo
   const bare = source.trim().replace(/^\$+|\$+$/g, '').trim()
   const typed = /^\\(?:texttt|mathtt)\s*\{[^{}]*\}$/.test(bare.replace(/\\[{}]/g, ''))
   const text = bare.replace(/\\(?:texttt|mathtt|textrm|text|mathrm|mathsf)\s*\{((?:[^{}\\]|\\.)*)\}/g, '$1')
-    .replace(/\\q?quad(?![a-zA-Z])|\\[ ,;:!]|~/g, ' ').replace(/\\([#%&_{}$])/g, '$1').replace(/\s+/g, ' ').trim()
+    .replace(/\\q?quad(?![a-zA-Z])[ \t]*|\\[ ,;:!]|~/g, ' ').replace(/\\([#%&_{}$])/g, '$1').trim()
   return text === '' || text.includes('\\') ? undefined : { text, typed }
 }
 
@@ -21,7 +21,7 @@ const SEVERAL = any(`MOV MOVS MOVW MOVT MOVZ MOVK MOVX MOVC MOVSX MOVZX MOVL MOV
   AND ANDS ANDI ANL OR ORI ORR ORL EOR XOR XORI XRL BIC NOR CMP CMPL CMPQ CMN TST TEQ TEST LDR LDRB LDRH LDRSB LDRSH LDP LDM LDMIA LDMFD LDMDB STR STRB STRH STP STM STMIA STMFD STMDB ADR ADRP LEA LEAL LEAQ
   LSL LSR ASR ROR RRX SHL SHR SAL SAR ROL RCL RCR SLL SRL SRA SLLI SRLI SRAI SLT SLTI SLTU LW SW LB SB LH SH LD SD LBU LHU LUI LA LI MOVE BEQ BNE BLT BGE BGT BLE BLTU BGEU CBZ CBNZ DJNZ CJNE JB JNB JBC XCH XCHG IN OUT SWP MRS MSR MCR MRC VADD VMUL VLDR VSTR VMOV`)
 /** 后面跟一个地方的名字：跳到哪、叫哪段程序。 */
-const JUMPS = `(?:${any('BL BX BLX BR JMP JE JNE JZ JNZ JG JGE JL JLE JA JAE JB JBE JC JNC JO JS JNS JAL JALR JR CALL ACALL LCALL SJMP AJMP LJMP LOOP LOOPE LOOPNE')}|B${WHEN}|BL${WHEN})`
+const JUMPS = `(?:${any('BL BX BLX BR JMP JE JNE JZ JNZ JG JGE JL JLE JA JAE JB JBE JC JNC JO JS JNS JAL JALR JR CALL ACALL LCALL SJMP AJMP LJMP LOOP LOOPE LOOPNE')}|B\\.?${WHEN}|BL${WHEN})`
 /** 后面跟一个寄存器。 */
 const SINGLE = any('PUSH POP PUSHQ POPQ PUSHL POPL INC DEC NEG MUL DIV IMUL IDIV CLR SETB BX BLX JR')
 const REGISTER = '(?:%?[er]?(?:[a-d]x|[sd]i|[sbi]p)|r\\d{1,2}|%\\w+|\\$[a-z]\\w|@\\w+|lr|DPTR|\\[[^\\[\\]]+\\]|\\{[^{}]+\\})'
@@ -29,9 +29,11 @@ const ALONE = any('NOP RET RETI IRET HLT LEAVE SYSCALL ECALL EBREAK CLI STI CLC 
 const OPERAND = '(?:[#=$%@*&]{0,2}[-+]?[\\w.]+(?:\\([^()]*\\))?|\\[[^\\[\\]]+\\](?:!)?|\\{[^{}]+\\}\\^?|\\([^()]*\\))(?:\\s*[-+*]\\s*\\w+)?!?'
 const LABEL = '(?:[A-Za-z_.][\\w.]*\\s*:\\s*)?'
 const REMARK = '(?:\\s*(?:[;@]|//).*)?'
+// 短标号只放行 L1 这类带数字的写法，避免把 B A、B xy 当跳转。
+const DEST = '(?:[A-Za-z_.]\\w{2,}|[A-Za-z]\\d)'
 const ASSEMBLY = [
   `${SEVERAL}${WHEN}?S?\\s+${OPERAND}(?:\\s*,\\s*${OPERAND})+`,
-  `${JUMPS}\\s+[A-Za-z_.]\\w{2,}`,
+  `${JUMPS}\\s+${DEST}`,
   `${SINGLE}${WHEN}?\\s+${REGISTER}`,
   ALONE,
 ].map((form) => new RegExp(`^${LABEL}${form}${REMARK}$`, 'i'))
@@ -41,9 +43,9 @@ const UPPER = new RegExp(`^${LABEL}(?:(?:INC|DEC|CLR|CPL|SWAP|DA|RLC?|RRC?)\\s+A
 const PLAIN = new RegExp(`^${LABEL}(?:in|out|and|or|test|rem|move|la|li|sh|sb|sd|ld|lb|lh|sw|lw)\\s`)
 const MARKED = /[#%$[(]|\b(?:[er]?[a-d]x|[rxast]\d{1,2}|sp|zero)\b|0x/
 /** 只有一个字母的跳转 `B loop`：后面得是个名字，不能是 `B max` 这种。 */
-const SHORT_JUMP = new RegExp(`^${LABEL}[BJ]\\s+(?!(?:min|max|sin|cos|tan|log|exp|lim|det|dim|mod|and|or|if|for)\\b)[A-Za-z_.]\\w{2,}${REMARK}$`)
+const SHORT_JUMP = new RegExp(`^${LABEL}[BJ]\\s+(?!(?:min|max|sin|cos|tan|log|exp|lim|det|dim|mod|and|or|if|for)\\b)${DEST}${REMARK}$`)
 /** 伪指令 `.global main`，和单独占一行的标号 `loop:`。 */
-const PLACE = /^(?:\.[a-z]{2,}(?:\s+[\w.,"@% ]+)?|[a-z_][a-z\d_]{2,}:|[A-Z_][A-Z\d_]{2,}:)$/
+const PLACE = /^(?:[A-Za-z]\d:|\.[a-z]{2,}(?:\s+[\w.,"@% ]+)?|[a-z_][a-z\d_]{2,}:|[A-Z_][A-Z\d_]{2,}:)$/
 
 const WORDED = /^(?:(?:for|while|if|elif|switch|catch|printf?|scanf)\s*\(.*\)\s*[{;:]?|(?:for|while|if|elif|def|class|with|except)\s.+:|else\s*[:{]|import\s+[\w.]+.*|from\s+[\w.]+\s+import\s.+|\}?\s*else(?:\s+if\s*\(.*\))?\s*\{|#\s*(?:include|define)\s.+|(?:const|let|var|unsigned|static|float|double|char|bool|void|long|string|String|auto|struct)\s+\**[A-Za-z_]\w*\s*(?:[=;([].*)?|(?:SELECT|INSERT INTO|UPDATE|DELETE FROM|CREATE TABLE|ALTER TABLE|DROP TABLE|FROM|WHERE|GROUP BY|ORDER BY|HAVING|(?:LEFT |RIGHT |INNER )?JOIN)\s+[\w*"'(].*)$/
 /** `int a = 5`。忘了写反斜杠的积分 `int x dx` 不是。 */
@@ -59,11 +61,18 @@ const registers = (text: string): string => text.replace(/\b([RXWVSD])_\{?(\d{1,
 
 /** 是程序，就给回照原样写的那一行；是公式就是空的。 */
 export function codeLine(source: string): string | undefined {
+  // 原始指令直接保留空白；带 LaTeX 包装的注释与指令分开还原。
+  const comment = /^(\\(?:texttt|text)\{[^{}]*\})(?:\s|\\q?quad|\\[;, ])+((?:;|\/\*).*)$/.exec(source.trim())
+  if (comment) {
+    const instruction = unwrapped(comment[1]!)?.text
+    const note = unwrapped(comment[2]!)?.text
+    if (instruction && note && isAssembly(registers(instruction))) return registers(instruction) + ' ' + note
+  }
   const found = unwrapped(source)
   if (!found) return undefined
   const { text, typed } = found
   const flat = registers(text)
-  if (isAssembly(flat)) return flat
+  if (isAssembly(flat)) return source.trim() === text ? registers(source) : flat
   return typed || PLACE.test(text) || WORDED.test(text) || INTEGER.test(text) || SIGNED.test(text) || ENDED.test(text) ? text : undefined
 }
 

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import { checkTex } from '../../src/host/lecture/tools.js'
 import { codeLine, codeLines } from '../../src/model/lecture/code-line.js'
-import { bareTex } from '../../src/model/lecture/ink.js'
+import { ActionSchema } from '../../src/model/lecture/schema.js'
+import { bareTex, parseInk } from '../../src/model/lecture/ink.js'
 import { aloudOf, linesOf } from '../../src/model/lecture/said.js'
 import { tex } from '../../src/client/ui/tex.js'
 
@@ -13,6 +14,24 @@ describe('程序照原样写', () => {
     expect(codeLines(lines)).toEqual(lines.map((line) => line.replace('R_1', 'R1').replace('\\#', '#')))
     for (const line of lines) expect(checkTex(bareTex(line)), line).toBeNull()
     expect(tex(bareTex('MOV R1, #2'))).toBe('<code class="dt2-math-code">MOV R1, #2</code>')
+  })
+  it('短标签和带注释的跳转也要单独认出来，不能靠多数行推断', () => {
+    for (const line of ['BNE L1', 'BEQ L2', 'B L1', 'b.ne L1', 'JNZ L2', 'L1:', 'BNE L1 ; repeat']) {
+      expect(codeLine(line)).toBe(line)
+      expect(tex(bareTex(line))).toBe(`<code class="dt2-math-code">${line}</code>`)
+    }
+    expect(codeLine('\\text{BGT  L2} \\quad ;\\ i > 10')).toBe('BGT  L2 ; i > 10')
+    expect(codeLine('\\texttt{mov\\quad w0, \\#0} \\;\\; /* s = 0 */')).toBe('mov w0, #0 /* s = 0 */')
+    expect(codeLines(['x = 1', 'BNE L1', 'R1 + R2'])).toEqual([undefined, 'BNE L1', undefined])
+  })
+  it('代码块和旧推导板都保留指令的缩进和对齐', () => {
+    const lines = ['    MOV  R0, #3', 'L1: SUBS R0, R0, #1', '    BNE  L1']
+    const block = parseInk(['```asm', ...lines, '```'].join('\n'))[0]!
+    expect(block.units.map(u => u.kind === 'char' ? u.ch : '').join('')).toBe(lines.join('\n'))
+    const action = ActionSchema.parse({ type: 'derive', id: 'loop', lines: lines.map(tex => ({ tex })) })
+    if (action.type !== 'derive') throw new Error('expected derive')
+    expect(codeLines(action.lines.map(l => l.tex))).toEqual(lines)
+    expect(ActionSchema.safeParse({ ...action, lines: [{ tex: '  ' }, { tex: 'x' }] }).success).toBe(false)
   })
   it('别的程序也认', () => {
     for (const line of ['mov eax, [ebx+4]', 'pushq %rbp', 'lw $t0, 4($sp)', 'MUL AB', 'PUSH {R4, LR}', 'for i in range(10):', 'for (int i = 0; i < n; i++) {', 'int a = 5', 'sum = sum + i;', 'i += 1', 'np.dot(a, b)', 'SELECT name FROM users']) expect(codeLine(line), line).toBe(line)

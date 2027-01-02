@@ -80,7 +80,7 @@ const Part = z.number().min(0).max(100)
 const RawActionSchema = z.discriminatedUnion('type', [
   ChalkSchema, ReviseSchema,
   z.strictObject({ type: z.literal('write'), id: Id, text: z.string().min(1).max(700), style: z.enum(['key', 'example', 'careful']).optional() }),
-  z.strictObject({ type: z.literal('derive'), id: Id, lines: z.array(z.strictObject({ tex: z.string().trim().min(1).max(300), why: z.string().trim().max(60).optional() })).min(2).max(7) }),
+  z.strictObject({ type: z.literal('derive'), id: Id, lines: z.array(z.strictObject({ tex: z.string().regex(/\S/).max(300), why: z.string().trim().max(60).optional() })).min(2).max(7) }),
   z.strictObject({ type: z.literal('mark'), target: Id, snippet: z.string().min(1).max(120), style: z.enum(['circle', 'highlight', 'underline']), note: z.string().trim().min(1).max(40).optional(), area: z.strictObject({ x: Part, y: Part, w: Part, h: Part }).optional() }),
   z.strictObject({ type: z.literal('cross'), target: Id, snippet: z.string().min(1).max(120).optional() }),
   z.strictObject({
