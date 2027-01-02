@@ -203,3 +203,23 @@ describe('国内 Top 5 流行模型专属单字拼音适配与严格隔离', () 
     expect(asDoubao2Reads('两相曲线拟合')).toBe('两xiàng qū线拟合')
   })
 })
+
+describe('化学专名只改实测有错的云端声音', () => {
+  it('胺读 àn，保留氨、铵和没有收录的单字', () => {
+    const text = '氨气、铵盐、胺、苯胺、乙胺、丙胺、乙醇胺、胺类'
+    expect(asDeepSeekReads(text)).toBe('氨气、铵盐、胺、苯àn、乙胺、丙àn、乙醇胺、àn类')
+    expect(asDoubao3Reads(text)).toBe('氨气、铵盐、胺、苯胺、乙胺、丙àn、乙醇胺、àn类')
+    expect(asDoubao2Reads(text)).toBe('氨气、铵盐、胺、苯胺、乙胺、丙àn、乙醇胺、胺类')
+    expect(asQwen4Reads(text)).toBe('氨气、铵盐、胺、苯àn、乙àn、丙àn、乙醇àn、àn类')
+    expect(asQwen3Reads(text)).toBe('氨气、铵盐、胺、苯àn、乙胺、丙胺、乙醇胺、胺类')
+    expect(asCosyVoice3Reads(text)).toBe('氨气、铵盐、胺、苯àn、乙胺、丙胺、乙醇胺、àn类')
+    expect(asRead(text)).toBe(text)
+  })
+
+  it('区分脂和酯、氰和腈，保留已有的硫氰酸钾规则', () => {
+    const text = '油脂、乙酸乙酯、氰基、乙腈、硫氰酸铵、硫氰酸钾'
+    expect(asDeepSeekReads(text)).toBe('油zhī、乙酸乙酯、氰基、乙腈、硫氰酸铵、硫qíng酸钾')
+    expect(asQwen4Reads(text)).toBe('油zhī、乙酸乙酯、qíng基、乙腈、硫qíng酸铵、硫qíng酸钾')
+    expect(asDoubao2Reads(text)).toBe(text)
+  })
+})

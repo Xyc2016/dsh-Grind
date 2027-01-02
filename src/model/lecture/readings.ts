@@ -243,12 +243,15 @@ const DEEPSEEK_REGEX_READS: readonly (readonly [RegExp, string])[] = [
   RULE_FEN, RULE_GA, RULE_MIU,
 ]
 
+/** 化学义按《汉典》字头（https://www.zdic.net/hans/胺 、/脂 、/氰）：胺 àn、脂 zhī、氰 qíng。
+ * 只在下列模型实测的词里改读音，保留氨、铵、酯、腈各自的写法。 */
 const AMINE_TERMS: readonly (readonly [string, string])[] = [
   ['乙二胺', '乙二àn'], ['脂肪胺', '脂肪àn'], ['伯胺', '伯àn'], ['仲胺', '仲àn'], ['叔胺', '叔àn'],
   ['甲胺', '甲àn'], ['酰胺', '酰àn'], ['亚胺', '亚àn'],
 ]
 
 const DEEPSEEK_PINYIN_TERMS: readonly (readonly [string, string])[] = [
+  ['胺类', 'àn类'], ['苯胺', '苯àn'], ['丙胺', '丙àn'], ['油脂', '油zhī'], ['硫氰酸钾', '硫qíng酸钾'],
   ...AMINE_TERMS, ['羟胺', 'qiǎng胺'],
   ['多肽', '多tài'], ['高锰酸钾', '高měng酸钾'], ['氯化铵', '氯化ǎn'], ['硝酸铵', '硝酸ǎn'],
   ['噻吩', 'sāi吩'], ['吡咯', '吡luò'], ['嘌呤', 'piào呤'], ['赋比兴', '赋比xìng'],
@@ -272,6 +275,7 @@ export const asDoubao3Reads = makePinyinReader(
     RULE_FEN, RULE_LEI, RULE_GA,
   ],
   [
+    ['胺类', 'àn类'], ['丙胺', '丙àn'],
     ['乙二胺', '乙二àn'], ['伯胺', '伯àn'], ['仲胺', '仲àn'], ['叔胺', '叔àn'], ['脂肪胺', '脂肪àn'], ['羟胺', '羟àn'], ['亚胺', '亚àn'],
     ['载流子', 'zài流子'], ['负载均衡', '负zài均衡'], ['夹角', 'jiā角'], ['楞次', 'léng次'],
     ['丙炔', '丙quē'], ['炔烃', 'quē烃'], ['羟基', 'qiǎng基'], ['硫氰酸钾', '硫qíng酸钾'], ['磺酸', 'huáng酸'],
@@ -294,6 +298,7 @@ export const asDoubao2Reads = makePinyinReader(
     RULE_FEN, RULE_LEI, RULE_MIU,
   ],
   [
+    ['丙胺', '丙àn'],
     ['奇偶校验', 'jī偶校验'],
     ['乙二胺', '乙二àn'], ['仲胺', '仲àn'], ['脂肪胺', '脂肪àn'], ['亚胺', '亚àn'],
     ['重负载', '重负zài'], ['负载均衡', '负zài均衡'], ['夹角', 'jiā角'], ['同胚', '同pēi'],
@@ -314,6 +319,8 @@ export const asQwen4Reads = makePinyinReader(
     RULE_ZHUAN_JU_ZI, RULE_GUANGSHAN, RULE_FEN, RULE_LEI,
   ],
   [
+    ['胺类', 'àn类'], ['乙胺', '乙àn'], ['丙胺', '丙àn'], ['乙醇胺', '乙醇àn'], ['油脂', '油zhī'],
+    ['氰基', 'qíng基'], ['硫氰酸铵', '硫qíng酸铵'],
     ...AMINE_TERMS, ['苯胺', '苯àn'], ['多巴胺', '多巴àn'], ['羟胺', 'qiǎng胺'], ['羟基', 'qiǎng基'],
     ['重负载', '重负zài'], ['负载', '负zài'], ['空载', '空zài'], ['满载', '满zài'], ['载流子', 'zài流子'], ['荷质比', 'hè质比'],
     ['夹角', 'jiā角'], ['余切', '余qiē'], ['势垒', '势lěi'], ['帕累托', '帕lèi托'],
@@ -365,6 +372,7 @@ export const asCosyVoice3Reads = makePinyinReader(
     RULE_FEN,
   ],
   [
+    ['胺类', 'àn类'],
     ...AMINE_TERMS, ['苯胺', '苯àn'], ['多巴胺', '多巴àn'], ['羟胺', 'qiǎng胺'], ['羟基', 'qiǎng基'],
     ['负载', '负zài'], ['荷质比', 'hè质比'], ['夹角', 'jiā角'], ['楞次', 'léng次'],
     ['酰氯', 'xiān氯'], ['酸酐', '酸gān'], ['高锰酸钾', '高měng酸钾'], ['吡咯', '吡luò'], ['嘌呤', 'piào呤'],
